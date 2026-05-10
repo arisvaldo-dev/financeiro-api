@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  accounts     Account[]
+  categories   Category[]
+  transactions Transaction[]
+  createdAt    DateTime      @default(now())
+}
+
+model Account {
+  id           String        @id @default(uuid())
+  name         String        // Ex: "Carteira", "Banco XP"
+  type         AccountType   @default(CHECKING)
+  balance      Decimal       @default(0) @db.Decimal(12, 2)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+  createdAt    DateTime      @default(now())
+}
+
+model Category {
+  id           String        @id @default(uuid())
+  name         String
+  icon         String?       // Nome do ícone (ex: 'fastfood', 'rent')
+  color        String?       // Cor hexadecimal para o app
+  type         TransactionType
+  userId       String
+  user         User          @relation(fields: [userId], references: [id])
+  transactions Transaction[]
+}
+
+model Transaction {
+  id          String          @id @default(uuid())
+  description String
+  amount      Decimal         @db.Decimal(12, 2)
+  date        DateTime
+  type        TransactionType
+  status      TransactionStatus @default(COMPLETED)
+  
+  userId      String
+  user        User            @relation(fields: [userId], references: [id])
+  
+  accountId   String
+  account     Account         @relation(fields: [accountId], references: [id])
+  
+  categoryId  String
+  category    Category        @relation(fields: [categoryId], references: [id])
+
+  createdAt   DateTime        @default(now())
+}
+
+enum AccountType {
+  CHECKING // Corrente
+  SAVINGS  // Poupança
+  INVESTMENT
+  CASH     // Dinheiro vivo
+}
+
+enum TransactionType {
+  INCOME  // Receita
+  EXPENSE // Despesa
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+}
